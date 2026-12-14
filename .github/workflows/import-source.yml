@@ -1,0 +1,60 @@
+name: import-source
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - .github/workflows/import-source.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download package
+        run: |
+          set -euo pipefail
+          curl -fsSL "https://aka.doubaocdn.com/s/e3GeAIoxuh" -o /tmp/pkg.tgz.gz
+          ls -l /tmp/pkg.tgz.gz
+          file /tmp/pkg.tgz.gz
+
+      - name: Extract into repository root
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          tar -xzf /tmp/pkg.tgz.gz -C /tmp/src
+          cp -a /tmp/src/package/. .
+          rm -rf /tmp/src /tmp/pkg.tgz.gz
+
+      - name: Add star badge to README
+        run: |
+          set -euo pipefail
+          cat > /tmp/head.md <<'EOF'
+          [![GitHub stars](https://img.shields.io/github/stars/KIRSI-X/med-workbench?style=social)](https://github.com/KIRSI-X/med-workbench/stargazers)
+          [![version](https://img.shields.io/badge/version-2.22.3-blue)](https://github.com/KIRSI-X/med-workbench)
+
+          > 如果这个插件帮你省了写病历的时间，点右上角的 Star 支持一下。
+
+          EOF
+          cat /tmp/head.md README.md > /tmp/README.new
+          mv /tmp/README.new README.md
+
+      - name: Commit and push
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "chore: 导入 local-med-workbench 2.22.3 源码并添加 Star 徽章"
+            git push
+          fi
